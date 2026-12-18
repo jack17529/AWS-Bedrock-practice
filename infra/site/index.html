@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask the model</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; }
+    input { flex: 1; padding: .6rem; font-size: 1rem; }
+    button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+    #out { white-space: pre-wrap; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ask the model</h1>
+  <form id="f">
+    <input id="q" placeholder="Type your question..." required maxlength="2000">
+    <button id="b">Search</button>
+  </form>
+  <div id="out"></div>
+
+  <script>
+    const f = document.getElementById("f");
+    const out = document.getElementById("out");
+    const btn = document.getElementById("b");
+
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      out.textContent = "Thinking...";
+      try {
+        // Same origin: CloudFront routes /api/* to API Gateway, so no CORS needed
+        const r = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: document.getElementById("q").value })
+        });
+        const data = await r.json();
+        out.textContent = r.ok ? data.answer : "Error: " + (data.error || r.status);
+      } catch (err) {
+        out.textContent = "Request failed: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
